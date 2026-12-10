@@ -1,0 +1,316 @@
+const example = readCsv(`세부품명번호,품목명,업체명,계약번호,기준일
+DEMO-01,사무용 의자,가상업체 A,DEMO-A01,2026-12-10
+DEMO-01,사무용 의자,가상업체 A,DEMO-A02,2026-12-10
+DEMO-01,사무용 의자,가상업체 B,DEMO-B01,2026-12-10
+DEMO-01,사무용 의자,가상업체 C,DEMO-C01,2026-12-10
+DEMO-01,사무용 의자,가상업체 D,DEMO-D01,2026-12-10
+DEMO-02,사무용 책상,가상업체 C,DEMO-C02,2026-12-10
+DEMO-02,사무용 책상,가상업체 B,DEMO-B02,2026-12-10
+DEMO-03,이동식 서랍장,가상업체 D,DEMO-D02,2026-12-10`);
+
+const get = id => document.getElementById(id);
+let data = example;
+let selection = 0;
+let page = 1;
+const pageSize = 8;
+let chosen = null;
+let currentMarket = null;
+const stages = ["공고·신청 준비", "거래·가격 자료", "계약 준비"];
+const checks = [
+  [0, "업체 등록과 취급 품목", "등록 정보와 제품의 세부품명을 대조합니다."],
+  [0, "제품 규격서와 모델 설명", "공고 요구 사양과 규격서의 모델·치수·성능을 대조합니다."],
+  [0, "인증·확인서", "해당 공고의 요구 문구와 보유 자료의 유효기간을 확인합니다."],
+  [1, "납품실적과 거래 증빙", "계약서, 거래명세서 등 보유 자료를 모델별로 정리합니다."],
+  [1, "가격자료", "공고가 요구하는 거래·가격 증빙의 대상 기간과 자료 형식을 확인합니다."],
+  [2, "계약 단계 제출자료", "공고의 계약 단계 제출서류와 준비 일정을 확인합니다."]
+];
+const states = ["확인 필요", "준비됨", "보완 필요", "해당 없음"];
+const format = new Intl.NumberFormat("ko-KR");
+
+const stageAreas = stages.map(name => {
+  const area = document.createElement("div");
+  area.className = "stage";
+  const heading = document.createElement("h3");
+  heading.textContent = name;
+  area.append(heading);
+  get("checklist").append(area);
+  return area;
+});
+
+checks.forEach(([stage, name, guidance], index) => {
+  const row = document.createElement("div");
+  row.className = "evidence";
+  const title = document.createElement("label");
+  const control = document.createElement("select");
+  control.id = "check-" + index;
+  title.htmlFor = control.id;
+  title.textContent = name;
+  states.forEach(state => control.add(new Option(state, state)));
+  const detail = document.createElement("small");
+  detail.textContent = guidance;
+  row.append(title, control, detail);
+  for (const [key, text] of [["evidence", "보유 자료명"], ["basis", "공고 근거·확인 메모"]]) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = key + "-" + index;
+    input.addEventListener("input", refreshConsult);
+    label.append(text, input);
+    row.append(label);
+  }
+  control.addEventListener("change", refreshConsult);
+  stageAreas[stage].append(row);
+});
+
+function clearReview() {
+  ["notice-number", "notice-url", "due"].forEach(id => { get(id).value = ""; });
+  get("notice-state").value = "미확인";
+  checks.forEach((_, index) => {
+    get("check-" + index).value = "확인 필요";
+    get("evidence-" + index).value = "";
+    get("basis-" + index).value = "";
+  });
+}
+
+function confirmChange() {
+  const hasWork = field("notice-number") || field("notice-url") || field("due") ||
+    checks.some((_, index) => field("evidence-" + index) || field("basis-" + index) ||
+      field("check-" + index) !== "확인 필요");
+  return !hasWork || window.confirm("검토 품목을 바꾸면 현재 공고와 증빙 점검 내용이 초기화됩니다. 계속할까요?");
+}
+
+function populateProducts() {
+  const candidates = new Map(lookup(data, field("query")).rows.map(row => [row.code, row.item]));
+  if (chosen && !candidates.has(chosen.code)) candidates.set(chosen.code, chosen.item);
+  get("product").replaceChildren(new Option("품목 후보 선택", ""),
+    ...Array.from(candidates, ([code, item]) => new Option(item + " · " + code, code)));
+  get("product").value = chosen?.code || "";
+}
+
+function populateDates() {
+  const previous = field("snapshot");
+  const available = chosen ? data.filter(row => row.code === chosen.code) : lookup(data, field("query")).rows;
+  const dates = [...new Set(available.map(row => row.date || "미기재"))].sort();
+  get("snapshot").replaceChildren(new Option("기준일 선택", ""), ...dates.map(date => new Option(date, date)));
+  get("snapshot").value = dates.includes(previous) ? previous : (dates.length === 1 ? dates[0] : "");
+}
+
+function render() {
+  const matching = chosen ? data.filter(row => row.code === chosen.code) : lookup(data, field("query")).rows;
+  const date = field("snapshot");
+  const mixed = new Set(matching.map(row => row.date || "미기재")).size > 1;
+  const result = summarizeContracts(date ? matching.filter(row => (row.date || "미기재") === date) : mixed ? [] : matching);
+  currentMarket = result;
+  get("contracts").textContent = format.format(result.contracts);
+  get("suppliers").textContent = format.format(result.suppliers);
+  const dates = [...new Set(result.rows.map(row => row.date || "미기재"))].sort();
+  const scope = result.rows.length
+    ? "기준일 " + (dates.length === 1 ? dates[0] : "혼재 · 표에서 확인") + " · 표시 행 " + format.format(result.rows.length)
+    : mixed && !date ? "여러 기준일이 있습니다. 기준일을 선택하면 집계합니다." : "검색 결과가 없습니다.";
+  const incomplete = result.rows.some(row => row.businessId) && result.rows.some(row => !row.businessId);
+  get("scope").textContent = scope + (incomplete ? " · 업체 식별정보 일부 누락" : "");
+  get("item-count").textContent = format.format(new Set(result.rows.map(row => row.code)).size);
+  const leaders = vendorBreakdown(result.rows).slice(0, 5);
+  const bars = leaders.map(({ name, count }) => {
+    const line = document.createElement("div");
+    line.className = "bar-row";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const bar = document.createElement("progress");
+    bar.max = leaders[0].count;
+    bar.value = count;
+    bar.setAttribute("aria-label", name + " 계약 " + count + "건");
+    const value = document.createElement("strong");
+    value.textContent = count + "건";
+    line.append(label, bar, value);
+    return line;
+  });
+  get("vendors").replaceChildren(...bars);
+  if (!bars.length) get("vendors").textContent = "표시할 공급업체가 없습니다.";
+  const pages = Math.max(1, Math.ceil(result.rows.length / pageSize));
+  page = Math.min(page, pages);
+  get("pages").hidden = pages === 1;
+  get("prev").disabled = page === 1;
+  get("next").disabled = page === pages;
+  get("page").textContent = page + " / " + pages;
+  const fragment = document.createDocumentFragment();
+  result.rows.slice((page - 1) * pageSize, page * pageSize).forEach(item => {
+    const row = document.createElement("tr");
+    [item.item, item.code, item.supplier, item.contract, item.date || "미기재"].forEach(value => {
+      row.insertCell().textContent = value;
+    });
+    fragment.append(row);
+  });
+  get("results").replaceChildren(fragment);
+  refreshConsult();
+}
+
+function updateItems() {
+  const names = [...new Set(data.map(row => row.item))].sort((a, b) => a.localeCompare(b, "ko"));
+  get("items").replaceChildren(...names.slice(0, 200).map(name => new Option(name, name)));
+}
+get("query").addEventListener("input", () => { page = 1; populateProducts(); populateDates(); render(); });
+get("snapshot").addEventListener("change", () => { page = 1; render(); });
+get("product").addEventListener("change", () => {
+  const code = field("product");
+  if (code !== (chosen?.code || "")) {
+    if (!confirmChange()) {
+      get("product").value = chosen?.code || "";
+      return;
+    }
+    chosen = data.find(row => row.code === code) || null;
+    get("provisional").value = "";
+    clearReview();
+  }
+  page = 1;
+  populateDates();
+  render();
+});
+get("prev").addEventListener("click", () => { page--; render(); });
+get("next").addEventListener("click", () => { page++; render(); });
+["company", "model", "note", "notice-state", "notice-number", "notice-url", "due", "provisional"].forEach(id => get(id).addEventListener("input", refreshConsult));
+get("file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const current = ++selection;
+  event.target.value = "";
+  try {
+    const incoming = readCsv(await file.text());
+    if (current !== selection) return;
+    if (chosen && !incoming.some(row => row.code === chosen.code) && !confirmChange()) return;
+    if (chosen && !incoming.some(row => row.code === chosen.code)) { chosen = null; clearReview(); }
+    data = incoming;
+    page = 1;
+    updateItems();
+    get("snapshot").value = "";
+    get("source").textContent = (incoming.every(row => row.code.startsWith("DEMO-") && row.contract.startsWith("DEMO-")) ? "시연용 가상 데이터 · " : "") + file.name;
+    get("reset").hidden = false;
+    get("query").value = "";
+    get("file-status").textContent = format.format(data.length) + "개 행을 불러왔습니다.";
+    populateProducts(); populateDates();
+    render();
+  } catch (error) {
+    if (current === selection) get("file-status").textContent = "불러오기 오류 · " + error.message;
+  }
+});
+
+get("reset").addEventListener("click", () => {
+  selection++;
+  if (chosen && !example.some(row => row.code === chosen.code) && !confirmChange()) return;
+  if (chosen && !example.some(row => row.code === chosen.code)) { chosen = null; clearReview(); }
+  data = example;
+  page = 1;
+  updateItems();
+  get("snapshot").value = "";
+  get("source").textContent = "시연용 가상 데이터";
+  get("reset").hidden = true;
+  get("query").value = "사무용 의자";
+  get("file-status").textContent = "";
+  populateProducts(); populateDates();
+  render();
+});
+
+function field(id) {
+  return get(id).value.trim();
+}
+
+function diagnostic() {
+  const noticeUrl = field("notice-url");
+  const validUrl = /^https?:\/\/[^\s/]+/i.test(noticeUrl);
+  const confirmed = field("notice-state") === "확인함" && Boolean(field("notice-number") || validUrl);
+  const items = checks.map(([stage, name, guidance], index) => {
+    const evidence = field("evidence-" + index);
+    const basis = field("basis-" + index);
+    const selected = field("check-" + index);
+    const state = selected === "해당 없음" && (!confirmed || !basis) ? "확인 필요" : selected;
+    return { stage, name, guidance, evidence, basis, state, selected };
+  });
+  const route = reviewRoute(Boolean(chosen), confirmed, items.map(item => item.state));
+  return { items, route, confirmed, validUrl };
+}
+
+function refreshConsult() {
+  const diagnosis = diagnostic();
+  get("provisional").disabled = Boolean(chosen);
+  get("product-status").textContent = chosen ? "검토 품목: " + chosen.item + " · " + chosen.code :
+    field("provisional") ? "잠정 품목: " + field("provisional") : "검색과 별도로 상담에 사용할 품목을 선택할 수 있습니다.";
+  get("notice-status").textContent = field("notice-url") && !diagnosis.validUrl
+    ? "공고 URL은 http:// 또는 https:// 주소를 입력하세요."
+    : field("notice-state") === "확인함" && !diagnosis.confirmed ? "공고번호 또는 올바른 공고 URL을 입력하세요." : "";
+  get("route").textContent = diagnosis.route;
+  get("readiness").textContent = states.map(state =>
+    state + " " + diagnosis.items.filter(item => item.state === state).length + "개").join(" · ");
+  const missing = [];
+  if (!field("company")) missing.push("업체명");
+  if (!field("model")) missing.push("모델명");
+  if (!chosen && !field("provisional")) missing.push("검토 품목 또는 잠정 품목명");
+  for (const id of ["copy", "download", "print"]) get(id).disabled = Boolean(missing.length);
+  get("export-help").textContent = missing.length ? "내보내기 전 입력: " + missing.join(", ") : "요청서를 복사하거나 파일로 저장해 직접 전달하세요.";
+  get("preview").textContent = summary(diagnosis);
+  if (!get("fallback").hidden) get("fallback").value = get("preview").textContent;
+}
+
+function summary(diagnosis = diagnostic()) {
+  const title = chosen ? chosen.item + " (" + chosen.code + ")" : field("provisional") || "미기재";
+  return [
+    "MAS 진입 도우미 상담 요청서 | 2026-12-11 | GPT | v1.3",
+    "우선 검토 업무: " + diagnosis.route,
+    "업체명: " + (field("company") || "미기재"),
+    "제품·모델: " + (field("model") || "미기재"),
+    "검토 품목: " + title + (chosen ? "" : " · 잠정"),
+    "공고 상태: " + (diagnosis.confirmed ? "확인함" : "미확인"),
+    "공고번호: " + (field("notice-number") || "미기재"),
+    "공고 URL: " + (diagnosis.validUrl ? field("notice-url") : "미기재"),
+    "자료 준비 목표일: " + (field("due") || "미정"),
+    "계약 자료: " + get("source").textContent,
+    chosen && currentMarket?.rows.length
+      ? get("scope").textContent + " / 계약 " + currentMarket.contracts + "건 / 업체 " + currentMarket.suppliers + "곳"
+      : "검토 품목의 확정 계약 집계 없음",
+    "",
+    ...stages.flatMap((stage, i) => ["[" + stage + "]", ...diagnosis.items.filter(item => item.stage === i).flatMap(item => [
+      "- " + item.name + ": " + item.state,
+      ...(item.evidence ? ["  보유 자료: " + item.evidence] : []),
+      ...(item.basis ? ["  공고 근거: " + item.basis] : []),
+      ...(item.selected !== item.state ? ["  해당 없음으로 처리하려면 확인한 공고와 근거가 필요합니다."] : []),
+      ...(["보완 필요", "확인 필요"].includes(item.state) ? ["  다음 행동: " + item.guidance] : [])
+    ]), ""]),
+    "상담 질문: " + (field("note") || "미기재")
+  ].join("\n");
+}
+
+get("print").addEventListener("click", () => { document.querySelector(".print-document").open = true; window.print(); });
+get("copy").addEventListener("click", async () => {
+  const content = summary();
+  try {
+    await navigator.clipboard.writeText(content);
+    get("fallback").hidden = true;
+    get("export-status").textContent = "상담용 준비 목록을 복사했습니다.";
+  } catch {
+    const field = get("fallback");
+    field.value = content;
+    field.hidden = false;
+    field.focus();
+    field.select();
+    get("export-status").textContent = "선택한 목록을 Ctrl+C로 복사하세요.";
+  }
+});
+
+get("download").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob(["\uFEFF", summary()], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "MAS 상담 준비 목록 - 2026-12-11 - GPT - v1.3.txt";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  get("export-status").textContent = "텍스트 파일 저장을 요청했습니다.";
+});
+
+updateItems();
+populateProducts();
+populateDates();
+render();
+
+
+
