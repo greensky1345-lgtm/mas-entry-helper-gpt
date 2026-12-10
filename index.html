@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAS 진입 도우미 | 2026-12-11 | GPT | v1.6</title>
+<title>MAS 진입 도우미 | 2026-12-11 | GPT | v1.7</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="contracts.js"></script>
 <script defer src="app.js"></script><script defer src="notice-catalog.js"></script><script defer src="notices.js"></script><script defer src="standard.js"></script>
@@ -11,13 +11,24 @@
 <body>
 <header class="hero"><div class="wrap hero-inner"><div>
   <div class="meta">전자조달시스템의 이해</div>
-  <h1>MAS 진입 도우미 <span class="title-version">2026-12-11 · GPT · v1.6</span></h1><p class="hero-sub">다수공급자계약 시장 조사와 신청 준비</p>
+  <h1>MAS 진입 도우미 <span class="title-version">2026-12-11 · GPT · v1.7</span></h1><p class="hero-sub">다수공급자계약 시장 조사와 신청 준비</p>
   <p>품목별 계약 현황을 살펴보고 행정사 상담에 가져갈 자료를 준비하세요.</p>
 </div><nav aria-label="업무 단계"><a href="#search-title">01　계약 현황</a><a href="#notice-title">02　입찰공고</a><a href="#check-title">03　준비도 진단</a><a href="#consult">04　상담 요청서</a></nav></div></header>
 <main class="wrap">
+<section aria-labelledby="demo-title">
+  <h2 id="demo-title">첫 화면 시연 · 열펌프</h2>
+  <p>업체·모델·준비 상태는 시연용입니다. 공고와 연결된 발주계획은 나라장터 실조회 자료입니다.</p>
+  <p><strong>실제 공고</strong> 가칭)광산고 신축 냉난방기 구매 설치 일반경쟁 입찰 공고</p>
+  <div class="actions">
+    <a href="https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01516555&amp;bidPbancOrd=000" target="_blank" rel="noopener noreferrer">나라장터 공고 원문 열기 ↗</a>
+    <a href="#standard-title">연결 발주계획 보기</a>
+    <button id="demo-reset" type="button" class="secondary">시연 값 다시 채우기</button>
+  </div>
+  <p class="muted">실제 일반경쟁 입찰공고를 조회 흐름 예시로 사용합니다. 상담용 보완 항목은 가상 입력입니다.</p>
+</section>
 <section aria-labelledby="search-title">
   <div class="section-heading"><h2 id="search-title">품목별 계약 현황</h2><p>같은 품목의 공급업체와 계약 분포를 살펴보세요.</p></div>
-  <div class="source"><a id="sample" download href="MAS 계약 샘플 - 2026-12-11 - GPT - v1.4.csv">샘플 CSV 다운로드</a><strong id="source">시연용 가상 데이터</strong>
+  <div class="source"><a id="sample" download href="MAS 계약 샘플 - 2026-12-11 - GPT - v1.7.csv">샘플 CSV 다운로드</a><strong id="source">시연용 가상 데이터</strong>
     <label class="upload"><span>계약 CSV 불러오기</span><input type="file" id="file" accept=".csv,text/csv"></label>
     <button type="button" id="reset" class="secondary" hidden>예시로 돌아가기</button>
   </div>
@@ -35,7 +46,7 @@
 </details>
 <p><a id="live-sample" download href="MAS OpenAPI 실조회 20261209 1페이지 - 2026-12-11 - GPT - v1.4.csv">OpenAPI 실조회 CSV 다운로드</a> <span class="muted">등록일 2026-12-09 · 전체 응답 7,249행 중 첫 100행 · 시연용 발췌</span></p><details id="public-reference"><summary>조달청 쇼핑몰 참고자료 다운로드</summary><ul><li><a download href="조달청_쇼핑몰_IT입찰카테고리_20260930.csv">IT 입찰 카테고리 CSV · 46,543행</a></li><li><a download href="조달청_쇼핑몰_미니샵_20260930.csv">미니샵 CSV · 6행</a></li></ul><p class="muted">2026-09-30 기준 원본입니다. 참고자료의 열 구성에 맞춰 다운로드로 제공합니다.</p></details><p id="file-status" role="status"></p>
   <label for="query">품목명 또는 세부품명번호</label>
-  <input type="search" id="query" list="items" value="사무용 의자" placeholder="예: 사무용 의자"><datalist id="items"></datalist>
+  <input type="search" id="query" list="items" value="열펌프" placeholder="예: 사무용 의자"><datalist id="items"></datalist>
   <div class="fields market-controls">
     <label>검토 품목 확정<select id="product"><option value="">품목 후보 선택</option></select></label>
     <label>자료 기준일<select id="snapshot"></select></label>
@@ -110,6 +121,7 @@
 </main>
 </body>
 </html>
+
 
 
 
