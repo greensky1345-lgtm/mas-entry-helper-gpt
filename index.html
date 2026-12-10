@@ -1,0 +1,82 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAS 진입 도우미 | 2026-12-11 | GPT | v1.3</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="contracts.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="hero"><div class="wrap hero-inner"><div>
+  <div class="meta">전자조달시스템의 이해</div>
+  <h1>MAS 진입 도우미 <span class="title-version">2026-12-11 · GPT · v1.3</span></h1><p class="hero-sub">다수공급자계약 시장 조사와 신청 준비</p>
+  <p>품목별 계약 현황을 살펴보고 행정사 상담에 가져갈 자료를 준비하세요.</p>
+</div><nav aria-label="업무 단계"><a href="#search-title">01　계약 현황</a><a href="#check-title">02　준비도 진단</a><a href="#consult">03　상담 요청서</a></nav></div></header>
+<main class="wrap">
+<section aria-labelledby="search-title">
+  <div class="section-heading"><h2 id="search-title">품목별 계약 현황</h2><p>같은 품목의 공급업체와 계약 분포를 살펴보세요.</p></div>
+  <div class="source"><a id="sample" download href="MAS 계약 샘플 - 2026-12-11 - GPT - v1.3.csv">샘플 CSV 다운로드</a><strong id="source">시연용 가상 데이터</strong>
+    <label class="upload"><span>계약 CSV 불러오기</span><input type="file" id="file" accept=".csv,text/csv"></label>
+    <button type="button" id="reset" class="secondary" hidden>예시로 돌아가기</button>
+  </div>
+  <details><summary>CSV 열 이름과 집계 기준</summary>
+    <p>UTF-8 CSV의 필수 열은 <code>세부품명번호,품목명,업체명,계약번호</code>입니다. 선택 열은 <code>기준일,업체식별번호</code>입니다. 대상 시점에 유효한 MAS 계약만 담은 파일을 사용하세요.</p>
+    <p>계약 수는 계약번호, 업체 수는 업체식별번호 또는 업체명으로 중복을 제거합니다. 정확한 업체 집계가 필요하면 파일 전체에 업체식별번호를 채워 주세요.</p>
+  </details>
+  <details class="comparison"><summary>실제 조달자료 가져오기 · 조달데이터허브 / OpenAPI</summary>
+  <ol>
+    <li>파일 방식은 조달데이터허브에서 받은 자료를 위 CSV 열 형식으로 정리합니다.</li>
+    <li>REST 방식은 동봉한 PowerShell 수집 도구에서 공공데이터포털의 쇼핑몰 품목정보 API를 조회합니다. 도구가 저장한 CSV를 이 화면에서 불러옵니다.</li>
+    <li>검토할 세부품명과 기준일을 선택해 계약과 업체를 집계합니다. 계약 범위는 자료에 포함된 행을 기준으로 합니다.</li>
+  </ol>
+  <p>OpenAPI 수집 파일의 기준일은 수집일입니다. 조회 기간은 파일명에 기록되며 전체 시장 집계와 차이가 있을 수 있습니다.</p>
+</details>
+<p id="file-status" role="status"></p>
+  <label for="query">품목명 또는 세부품명번호</label>
+  <input type="search" id="query" list="items" value="사무용 의자" placeholder="예: 사무용 의자"><datalist id="items"></datalist>
+  <div class="fields market-controls">
+    <label>검토 품목 확정<select id="product"><option value="">품목 후보 선택</option></select></label>
+    <label>자료 기준일<select id="snapshot"></select></label>
+  </div>
+  <label>잠정 품목명<input id="provisional" type="text" placeholder="일치하는 계약 자료가 없는 경우 입력"></label>
+  <p id="product-status" role="status"></p>
+  <div class="metrics" aria-live="polite">
+    <div>계약 건수<strong id="contracts"></strong></div>
+    <div>계약 업체 수<strong id="suppliers"></strong></div><div>조회 품목 수<strong id="item-count"></strong></div>
+  </div>
+  <p id="scope" class="muted"></p>
+  <div class="comparison"><h3>공급업체별 계약 건수</h3><p class="muted">현재 조회 범위에서 계약 건수가 많은 업체 최대 5곳을 표시합니다.</p><div id="vendors"></div></div><h3>계약 내역</h3><div class="table-wrap"><table>
+    <thead><tr><th>품목명</th><th>세부품명번호</th><th>업체명</th><th>계약번호</th><th>기준일</th></tr></thead>
+    <tbody id="results"></tbody>
+  </table></div><div id="pages" class="actions pagination" hidden><button id="prev" class="secondary">이전</button><span id="page"></span><button id="next" class="secondary">다음</button></div>
+</section>
+<section aria-labelledby="check-title">
+  <h2 id="check-title">신청 준비도 진단</h2>
+  <p class="muted">품목별 공고에 맞춰 현재 상태를 선택하세요. 상담용 사전 점검표입니다.</p>
+  <div class="fields">
+    <label>공고 확인 상태<select id="notice-state"><option>미확인</option><option>확인함</option></select></label>
+    <label>공고번호<input id="notice-number" type="text" placeholder="확인한 공고번호"></label>
+    <label>공고 URL<input id="notice-url" type="url" placeholder="https://"></label>
+    <label>자료 준비 목표일<input id="due" type="date"></label>
+  </div>
+  <p id="notice-status" role="status"></p>
+  <div class="route"><strong>우선 검토 업무</strong><span id="route" aria-live="polite"></span></div>
+  <div id="readiness" class="readiness" aria-live="polite"></div><div id="checklist"></div></section><section aria-labelledby="consult"><h2 id="consult">행정사 상담 요청서</h2><p class="muted">조회 결과와 보완할 자료를 모아 상담에 사용할 요청서를 만듭니다.</p><div class="fields"><label>업체명<input type="text" id="company" placeholder="업체명 입력"></label><label>제품명 또는 모델명<input type="text" id="model" placeholder="제품명 입력"></label></div>
+  <label for="note">행정사에게 확인하고 싶은 내용</label>
+  <textarea id="note" rows="3" placeholder="예: 기존 납품실적을 증빙자료로 활용할 수 있는지 확인하고 싶습니다."></textarea>
+  <div class="actions">
+    <button type="button" id="copy">상담용 준비 목록 복사</button>
+    <button type="button" id="download" class="secondary">텍스트로 저장</button><button type="button" id="print" class="secondary">인쇄 / PDF</button>
+  </div>
+  <p id="export-help" class="muted"></p><details open class="print-document"><summary>요청서 미리보기</summary><pre id="preview"></pre></details><p id="export-status" role="status"></p>
+  <textarea id="fallback" rows="8" aria-label="상담용 준비 목록" readonly hidden></textarea>
+</section>
+</main>
+</body>
+</html>
+
+
+
+
