@@ -18,8 +18,8 @@ details p{padding:8px 10px;background:#f0f5ff;font-size:.87rem}.decision{border-
 .flow{margin-top:14px}.flow dl{display:grid;grid-template-columns:6em 1fr;gap:6px 12px;margin:8px 0}dd{margin:0}
 a{color:#194a9c;font-weight:700}a:focus-visible,summary:focus-visible{outline:2px solid #224eaa}
 @media(max-width:840px){.grid{grid-template-columns:1fr}}@media(max-width:480px){.metrics div,section{padding:11px}summary,.labels{font-size:.77rem;gap:5px}}
-</style></head><body>
-<header><div class="wrap"><p>전자조달시스템의 이해 · GPT v2.0</p><h1>조달데이터로 보는 MAS 진입</h1><p>실제 나라장터 자료로 계약 규모를 확인하고, 발주계획과 공고에서 검토할 근거를 찾습니다.</p></div></header>
+.review-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.review-grid article{border:1px solid #d8e2f1;border-radius:10px;padding:12px;background:#f6f9ff}.review-grid h3{margin:0;font-size:1rem}.review-grid li{padding:3px 0;border:0}.review-grid label{display:block;padding:5px 0}#review-result{padding:9px 12px;background:#e1edff;border-radius:8px;color:#173c7c;font-weight:700}header a{display:inline-block;margin-top:12px;color:white}@media(max-width:650px){.review-grid{grid-template-columns:1fr}}</style></head><body>
+<header><div class="wrap"><p>전자조달시스템의 이해 · GPT v2.0</p><h1>조달데이터로 보는 MAS 진입</h1><p>실제 나라장터 자료로 계약 규모를 확인하고, 발주계획과 공고에서 검토할 근거를 찾습니다.</p><a href="#review">실제 공고로 참가 검토 시연하기 ↓</a></div></header>
 <main class="wrap">
 <div class="metrics"><div><strong>100행</strong><span>MAS 조회 응답</span></div><div><strong>7건</strong><span>중복 제거 계약</span></div><div><strong>15건</strong><span>금액이 있는 발주계획 표본</span></div></div>
 <div class="grid">
@@ -34,4 +34,27 @@ a{color:#194a9c;font-weight:700}a:focus-visible,summary:focus-visible{outline:2p
 <dl><dt>입찰공고</dt><dd>가칭)광산고 신축 냉난방기 구매 설치 일반경쟁 입찰 공고 · R26BK01516555-000</dd><dt>발주계획</dt><dd>가칭)광산고 냉난방기 구매설치 · R26DD20756451</dd></dl>
 <p class="decision"><b>다음 행동</b> · 공고 원문에서 요구 규격과 참가 자격을 확인하고, 보유 제품규격서와 거래 증빙을 대조합니다.</p>
 <p><a href="https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01516555&amp;bidPbancOrd=000">나라장터 공고 원문</a></p></section>
-</main></body></html>
+<section id="review" class="flow">
+<h2>직접 해보는 참가 검토 · 광산고 냉난방기 공고</h2>
+<p>실제 과거 공고를 사용한 시연입니다. 확인한 항목을 선택하면 다음 검토 사항이 바뀝니다.</p>
+<div class="review-grid">
+<article><h3>먼저 확인할 자료</h3><ol><li>공고문·규격서 · 요구 사양, 참가자격, 등록 마감일</li><li>제품규격서 · 자사 모델의 냉난방 용량과 설치 조건</li><li>제출 증빙 · 공고에서 지정한 서류와 유효기간</li></ol></article>
+<article><h3>현재 확인 상태</h3>
+<label><input type="checkbox" id="spec-checked"> 공고 원문의 규격과 참가자격 확인</label>
+<label><input type="checkbox" id="product-checked"> 자사 제품규격서와 요구 사양 대조</label>
+<label><input type="checkbox" id="evidence-checked"> 공고에서 정한 증빙 확인</label>
+<p id="review-result" aria-live="polite">검토 보류 · 먼저 공고 원문에서 요구 규격과 참가자격을 확인합니다.</p></article></div>
+</section>
+<script>
+const checks=[
+ ['spec-checked','검토 보류 · 먼저 공고 원문에서 요구 규격과 참가자격을 확인합니다.'],
+ ['product-checked','규격 대조 · 제품규격서의 용량과 설치 조건을 공고 요구와 비교합니다.'],
+ ['evidence-checked','증빙 검토 · 공고에서 지정한 서류를 모아 유효기간과 발급 조건을 확인합니다.']
+];
+document.querySelector('#review').addEventListener('change',()=>{
+ const pending=checks.find(([id])=>!document.getElementById(id).checked);
+ document.getElementById('review-result').textContent=pending
+  ? pending[1]
+  : '최종 확인 · 참가 결정 전에 공고의 변경 여부와 제출 마감일을 다시 확인합니다.';
+});
+</script></main></body></html>
