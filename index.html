@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAS 진입 도우미 | 2026-12-11 | GPT | v1.7</title>
+<title>MAS 진입 도우미 | 2026-12-11 | GPT | v1.8</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="contracts.js"></script>
 <script defer src="app.js"></script><script defer src="notice-catalog.js"></script><script defer src="notices.js"></script><script defer src="standard.js"></script>
@@ -11,7 +11,7 @@
 <body>
 <header class="hero"><div class="wrap hero-inner"><div>
   <div class="meta">전자조달시스템의 이해</div>
-  <h1>MAS 진입 도우미 <span class="title-version">2026-12-11 · GPT · v1.7</span></h1><p class="hero-sub">다수공급자계약 시장 조사와 신청 준비</p>
+  <h1>MAS 진입 도우미 <span class="title-version">2026-12-11 · GPT · v1.8</span></h1><p class="hero-sub">다수공급자계약 시장 조사와 신청 준비</p>
   <p>품목별 계약 현황을 살펴보고 행정사 상담에 가져갈 자료를 준비하세요.</p>
 </div><nav aria-label="업무 단계"><a href="#search-title">01　계약 현황</a><a href="#notice-title">02　입찰공고</a><a href="#check-title">03　준비도 진단</a><a href="#consult">04　상담 요청서</a></nav></div></header>
 <main class="wrap">
@@ -108,19 +108,20 @@
   </div>
   <p id="notice-status" role="status"></p>
   <div class="route"><strong>우선 검토 업무</strong><span id="route" aria-live="polite"></span></div>
-  <div id="readiness" class="readiness" aria-live="polite"></div><div id="checklist"></div></section><section aria-labelledby="consult"><h2 id="consult">행정사 상담 요청서</h2><p class="muted">조회 결과와 보완할 자료를 모아 상담에 사용할 요청서를 만듭니다.</p><div class="fields"><label>업체명<input type="text" id="company" placeholder="업체명 입력"></label><label>제품명 또는 모델명<input type="text" id="model" placeholder="제품명 입력"></label></div>
+  <div id="readiness" class="readiness" aria-live="polite"></div><div id="checklist"></div><section class="followup" aria-labelledby="work-title"><h3 id="work-title">우선 보완 과제</h3><p class="muted">공고 확인, 기한 경과, 보완 필요 순으로 확인합니다. 날짜와 담당자는 직접 관리하는 준비 일정입니다.</p><div class="table-wrap"><table><thead><tr><th>우선순위</th><th>해야 할 일</th><th>담당자</th><th>기한</th></tr></thead><tbody id="work-rows"></tbody></table></div></section></section><section aria-labelledby="consult"><h2 id="consult">행정사 상담 요청서</h2><p class="muted">조회 결과와 보완할 자료를 모아 상담에 사용할 요청서를 만듭니다.</p><div class="fields"><label>업체명<input type="text" id="company" placeholder="업체명 입력"></label><label>제품명 또는 모델명<input type="text" id="model" placeholder="제품명 입력"></label></div>
   <label for="note">행정사에게 확인하고 싶은 내용</label>
   <textarea id="note" rows="3" placeholder="예: 기존 납품실적을 증빙자료로 활용할 수 있는지 확인하고 싶습니다."></textarea>
   <div class="actions">
     <button type="button" id="copy">상담용 준비 목록 복사</button>
     <button type="button" id="download" class="secondary">텍스트로 저장</button><button type="button" id="print" class="secondary">인쇄 / PDF</button>
   </div>
-  <p id="export-help" class="muted"></p><details open class="print-document"><summary>요청서 미리보기</summary><pre id="preview"></pre></details><p id="export-status" role="status"></p>
+  <p id="export-help" class="muted"></p><div class="actions"><button type="button" id="save-diagnosis" class="secondary">진단 파일 저장 · JSON</button><label class="upload">진단 파일 불러오기 <input type="file" id="load-diagnosis" accept=".json,application/json"></label></div><p id="diagnosis-file-status" role="status"></p><details open class="print-document"><summary>요청서 미리보기</summary><pre id="preview"></pre></details><p id="export-status" role="status"></p>
   <textarea id="fallback" rows="8" aria-label="상담용 준비 목록" readonly hidden></textarea>
 </section>
 </main>
 </body>
 </html>
+
 
 
 
