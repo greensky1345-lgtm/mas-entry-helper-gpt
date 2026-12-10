@@ -2,7 +2,16 @@
   const get = id => document.getElementById(id);
   const base = "https://apis.data.go.kr/1230000/ao/PubDataOpnStdService/";
   const specBase = "https://apis.data.go.kr/1230000/ao/HrcspSsstndrdInfoService/";
+  const serviceBases = {
+    spec: specBase,
+    plan: "https://apis.data.go.kr/1230000/ao/OrderPlanSttusService/",
+    process: "https://apis.data.go.kr/1230000/ao/CntrctProcssIntgOpenService/",
+    mas: "https://apis.data.go.kr/1230000/at/ShoppingMallPrdctInfoService/"
+  };
   const paths = {
+    plan: "getOrderPlanSttusListThng",
+    process: "getCntrctProcssIntgOpenThng",
+    mas: "getMASCntrctPrdctInfoList",
     spec: "getPublicPrcureThngInfoThng",
     bid: "getDataSetOpnStdBidPblancInfo",
     award: "getDataSetOpnStdScsbidInfo",
@@ -14,6 +23,24 @@
 
   function pick(row, kind) {
     const joinDate = (date, time) => [date, time].filter(Boolean).join(" ");
+    if (kind === "plan") return {
+      name: row.bizNm || row.dtilPrdctClsfcNoNm || row.prdctClsfcNoNm,
+      date: [row.orderYear, row.orderMnth].filter(Boolean).join("-"), amount: row.sumOrderAmt,
+      detail: row.orderInsttNm
+    };
+    if (kind === "mas") return {
+      name: row.prdctClsfcNoNm || row.prdctSpecNm, date: row.cntrctEndDate,
+      amount: row.cntrctPrceAmt, detail: row.cntrctCorpNm
+    };
+    if (kind === "process") return {
+      name: row.bidNtceNm || row.orderBizNm, date: row.bidNtceDt,
+      detail: [
+        row.orderPlanUntyNo && "발주계획 " + row.orderPlanUntyNo,
+        row.bfSpecRgstNo && "사전규격 " + row.bfSpecRgstNo,
+        "낙찰 " + countRelated(row.bidwinrInfoList),
+        "계약 " + countRelated(row.cntrctInfoList)
+      ].filter(Boolean).join(" / ")
+    };
     if (kind === "spec") return {
       name: row.prdctClsfcNoNm, date: row.opninRgstClseDt || row.rgstDt, amount: row.asignBdgtAmt,
       detail: row.orderInsttNm
@@ -32,6 +59,37 @@
     };
   }
 
+  function countRelated(value) {
+    if (!value) return "정보 미제공";
+    if (Array.isArray(value)) return value.length + "건";
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.length + "건" : "상세 확인 필요";
+    } catch { return "상세 확인 필요"; }
+  }
+
+  function modeChanged() {
+    const kind = get("std-kind").value;
+    get("std-date-label").hidden = kind === "process";
+    get("std-number-label").hidden = kind !== "process";
+    if (kind === "process" && !get("std-number").value.trim()) {
+      get("std-number").value = get("notice-number").value.trim().replace(/-\d{3}$/, "");
+    }
+    get("std-hint").textContent = {
+      plan: "게시일에 등록된 계획 가운데 선택 월부터 12개월간의 물품 발주 예정 사업을 표시합니다.",
+      process: "물품 공고번호를 입력하세요. 입찰공고 또는 발주계획 결과에서 ‘과정 추적’을 누를 수도 있습니다.",
+      mas: "등록일 기준 MAS 품목을 조회합니다. 위 검색어가 있으면 서버 품명 조건에도 적용합니다.",
+      spec: "등록일 기준 자료입니다. 의견 등록 마감과 규격서 원문을 확인하세요."
+    }[kind] || "날짜별 자료를 조회하고 위 검색어로 현재 페이지를 좁힙니다.";
+  }
+
+  function follow(number) {
+    get("std-kind").value = "process";
+    get("std-number").value = number;
+    modeChanged();
+    return load("process", "", 1, number);
+  }
+
   function render() {
     if (!active) {
       get("std-rows").replaceChildren();
@@ -42,7 +100,7 @@
     const q = normalize(get("query").value);
     const results = active.rows.filter(row => {
       const item = pick(row, active.kind);
-      return normalize(item.name).includes(q) || normalize(row.bidNtceNo).includes(q) || normalize(row.cntrctNo).includes(q) || normalize(row.bfSpecRgstNo).includes(q);
+      return active.kind === "process" || normalize(item.name).includes(q) || normalize(item.detail).includes(q) || normalize(row.prdctClsfcNoNm).includes(q) || normalize(row.dtilPrdctClsfcNoNm).includes(q) || normalize(row.orderPlanUntyNo).includes(q) || normalize(row.bidNtceNo).includes(q) || normalize(row.cntrctNo).includes(q) || normalize(row.bfSpecRgstNo).includes(q);
     });
     get("std-status").textContent = active.source + " · 전체 응답 " + (active.total ?? "미기재") +
       "행 · 현재 페이지 " + active.rows.length + "행 · 검색 일치 " + results.length + "행" +
@@ -51,9 +109,10 @@
     get("std-rows").replaceChildren(...results.map(row => {
       const tr = document.createElement("tr");
       const item = pick(row, active.kind);
-      const id = String(row.bidNtceNo || "");
-      const specId = String(row.bfSpecRgstNo || "");
-      const ord = String(row.bidNtceOrd || "000").padStart(3, "0");
+      const related = String(row.bidNtceNoList || "").match(/(R\d{2}BK\d{8})(\d{3})?/i);
+      const id = String(row.bidNtceNo || related?.[1] || "");
+      const specId = String(row.bfSpecRgstNo || (active.kind === "plan" ? row.orderPlanUntyNo : active.kind === "mas" ? row.shopngCntrctNo : "") || "");
+      const ord = String(row.bidNtceOrd || related?.[2] || "000").padStart(3, "0");
       const amount = String(item.amount ?? "").trim();
       for (const value of [
         [item.name, item.detail].filter(Boolean).join(" · ") || "미기재", specId || (id ? id + "-" + ord : "미기재"),
@@ -80,6 +139,14 @@
         link.rel = "noopener noreferrer";
         link.textContent = "공고 원문";
         cell.append(link);
+        if (active.kind !== "process") {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "secondary";
+          button.textContent = "과정 추적";
+          button.addEventListener("click", () => follow(id));
+          cell.append(" ", button);
+        }
       }
       return tr;
     }));
@@ -93,14 +160,20 @@
     return {rows, total: response.body?.totalCount};
   }
 
-  async function load(kind, date, page) {
+  async function load(kind, date, page, number = "", product = get("query").value.trim()) {
     if (!key) { get("std-status").textContent = "실시간 공고 조회 설정에서 승인된 키를 입력해 주세요."; return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { get("std-status").textContent = "조회 날짜를 선택해 주세요."; return; }
+    if (kind === "process" && !/^(?:R\d{2}BK\d{8}|\d{11})$/i.test(number)) { get("std-status").textContent = "물품 공고번호를 차수 없이 입력해 주세요."; return; }
+    if (kind !== "process" && !/^\d{4}-\d{2}-\d{2}$/.test(date)) { get("std-status").textContent = "조회 날짜를 선택해 주세요."; return; }
     controller?.abort();
     controller = new AbortController();
     const id = ++requestId;
     const day = date.replace(/-/g, "");
+    const next = new Date(Date.UTC(Number(day.slice(0,4)), Number(day.slice(4,6)) + 10, 1));
+    const endMonth = kind === "plan" ? next.toISOString().slice(0,7).replace("-", "") : "";
     const byKind = {
+      plan:{inqryDiv:"1",orderBgnYm:day.slice(0,6),orderEndYm:endMonth,inqryBgnDt:day+"0000",inqryEndDt:day+"2359"},
+      process:{inqryDiv:"1",bidNtceNo:number.toUpperCase()},
+      mas:{inqryDiv:"1",rgstDtBgnDt:day+"0000",rgstDtEndDt:day+"2359",...(product ? {prdctClsfcNoNm:product} : {})},
       spec:{inqryDiv:"1",inqryBgnDt:day+"0000",inqryEndDt:day+"2359"},
       bid:{bidNtceBgnDt:day+"0000",bidNtceEndDt:day+"2359"},
       award:{opengBgnDt:day+"0000",opengEndDt:day+"2359",bsnsDivCd:"1"},
@@ -110,13 +183,13 @@
     get("std-status").textContent = "조달청 서비스 조회 중입니다.";
     get("std-next").hidden = true;
     try {
-      const response = await fetch((kind === "spec" ? specBase : base) + paths[kind] + "?" + params, {
+      const response = await fetch((serviceBases[kind] || base) + paths[kind] + "?" + params, {
         signal:controller.signal,credentials:"omit",cache:"no-store",redirect:"error"
       });
       if (!response.ok) throw new Error("HTTP error");
       const result = parse(await response.json());
       if (id !== requestId) return;
-      active = {...result,kind,date,page,source:date + " 실시간 API · " + page + "페이지"};
+      active = {...result,kind,date,page,number,product,source:(kind === "process" ? number : date) + " 실시간 API · " + page + "페이지"};
       render();
     } catch {
       if (id === requestId) get("std-status").textContent = "조회 실패. 활용 승인과 브라우저 연결을 확인하거나 JSON 파일을 불러오세요.";
@@ -135,9 +208,11 @@
     controller?.abort();
     get("std-next").hidden = true;
   });
-  get("std-query").addEventListener("click", () => load(get("std-kind").value, get("std-date").value, 1));
-  get("std-next").addEventListener("click", () => { if (active?.page) load(active.kind, active.date, active.page + 1); });
+  get("std-query").addEventListener("click", () => load(get("std-kind").value, get("std-date").value, 1, get("std-number").value.trim().replace(/-\d{3}$/, "")));
+  get("std-next").addEventListener("click", () => { if (active?.page) load(active.kind, active.date, active.page + 1, active.number, active.product); });
   get("query").addEventListener("input", render);
+  get("std-kind").addEventListener("change", modeChanged);
+  modeChanged();
   get("std-file").addEventListener("change", async event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -154,4 +229,5 @@
     } finally { event.target.value = ""; }
   });
 })();
+
 
