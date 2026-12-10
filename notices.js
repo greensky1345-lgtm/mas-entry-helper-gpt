@@ -48,7 +48,16 @@
             .map(([number, order]) => ({ name: category, number, order, deadline: "", source: "카테고리 자료" }));
         })
       : [];
+    const exampleNotice = {
+      name:"가칭)광산고 신축 냉난방기 구매 설치 일반경쟁 입찰 공고",
+      number:"R26BK01516555", order:"000", deadline:"",
+      source:"실제 공고 · 시연 예시"
+    };
+    const demoMatches = term.length >= 2 && (
+      match(exampleNotice.name) || match(exampleNotice.number) || match("열펌프") || match("전기히트펌프")
+    );
     const records = [
+      ...(demoMatches ? [exampleNotice] : []),
       ...live.map(row => ({ ...row, source: "실시간 공고" })),
       ...imported.filter(row => term.length >= 2 && (match(row.name) || match(row.number)))
         .map(row => ({ ...row, source: "불러온 공고" })),
@@ -155,3 +164,4 @@
   });
   render();
 })();
+
