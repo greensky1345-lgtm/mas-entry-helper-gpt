@@ -6,7 +6,10 @@ DEMO-01,사무용 의자,가상업체 C,DEMO-C01,2026-12-10
 DEMO-01,사무용 의자,가상업체 D,DEMO-D01,2026-12-10
 DEMO-02,사무용 책상,가상업체 C,DEMO-C02,2026-12-10
 DEMO-02,사무용 책상,가상업체 B,DEMO-B02,2026-12-10
-DEMO-03,이동식 서랍장,가상업체 D,DEMO-D02,2026-12-10`);
+DEMO-03,이동식 서랍장,가상업체 D,DEMO-D02,2026-12-10
+DEMO-04,열펌프,가상 열펌프업체 A,DEMO-HP01,2026-12-10
+DEMO-04,열펌프,가상 열펌프업체 A,DEMO-HP02,2026-12-10
+DEMO-04,열펌프,가상 열펌프업체 B,DEMO-HP03,2026-12-10`);
 
 const get = id => document.getElementById(id);
 let data = example;
@@ -253,7 +256,7 @@ function refreshConsult() {
 function summary(diagnosis = diagnostic()) {
   const title = chosen ? chosen.item + " (" + chosen.code + ")" : field("provisional") || "미기재";
   return [
-    "MAS 진입 도우미 상담 요청서 | 2026-12-11 | GPT | v1.6",
+    "MAS 진입 도우미 상담 요청서 | 2026-12-11 | GPT | v1.7",
     "우선 검토 업무: " + diagnosis.route,
     "업체명: " + (field("company") || "미기재"),
     "제품·모델: " + (field("model") || "미기재"),
@@ -299,7 +302,7 @@ get("download").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob(["\uFEFF", summary()], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "MAS 상담 준비 목록 - 2026-12-11 - GPT - v1.6.txt";
+  link.download = "MAS 상담 준비 목록 - 2026-12-11 - GPT - v1.7.txt";
   document.body.append(link);
   link.click();
   link.remove();
@@ -307,13 +310,37 @@ get("download").addEventListener("click", () => {
   get("export-status").textContent = "텍스트 파일 저장을 요청했습니다.";
 });
 
-updateItems();
-populateProducts();
-populateDates();
-render();
-
-
-
-
-
-
+function loadDemo() {
+  selection++;
+  clearReview();
+  data = example;
+  chosen = data.find(row => row.code === "DEMO-04");
+  page = 1;
+  get("query").value = "열펌프";
+  get("provisional").value = "";
+  get("snapshot").value = "";
+  get("source").textContent = "시연용 가상 계약 데이터";
+  get("file-status").textContent = "가상 열펌프 계약 3건으로 집계를 시연합니다.";
+  get("reset").hidden = true;
+  get("company").value = "한빛 냉난방 (가상 업체)";
+  get("model").value = "HP-100 (시연 모델)";
+  get("notice-state").value = "확인함";
+  get("notice-number").value = "R26BK01516555-000";
+  get("notice-url").value = "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01516555&bidPbancOrd=000";
+  get("due").value = "2026-12-18";
+  get("check-1").value = "준비됨";
+  get("evidence-1").value = "HP-100 제품규격서 (가상)";
+  get("check-3").value = "보완 필요";
+  get("basis-3").value = "공고문에서 거래 증빙 요구 여부를 확인할 것 (시연 메모)";
+  get("note").value = "이 공고의 제품 규격과 모델 HP-100을 비교하고, 준비할 거래자료를 확인해 주세요. (시연 질문)";
+  updateItems();
+  populateProducts();
+  populateDates();
+  render();
+  get("query").dispatchEvent(new Event("input"));
+  document.dispatchEvent(new Event("mas-demo"));
+}
+get("demo-reset").addEventListener("click", () => {
+  if (window.confirm("현재 입력을 시연 값으로 바꿀까요?")) loadDemo();
+});
+loadDemo();
