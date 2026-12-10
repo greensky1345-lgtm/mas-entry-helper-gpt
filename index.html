@@ -1,23 +1,23 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAS 진입 도우미 | 2026-12-11 | GPT | v1.3</title>
+<title>MAS 진입 도우미 | 2026-12-11 | GPT | v1.4</title>
 <link rel="stylesheet" href="style.css">
 <script defer src="contracts.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js"></script><script defer src="notice-catalog.js"></script><script defer src="notices.js"></script>
 </head>
 <body>
 <header class="hero"><div class="wrap hero-inner"><div>
   <div class="meta">전자조달시스템의 이해</div>
-  <h1>MAS 진입 도우미 <span class="title-version">2026-12-11 · GPT · v1.3</span></h1><p class="hero-sub">다수공급자계약 시장 조사와 신청 준비</p>
+  <h1>MAS 진입 도우미 <span class="title-version">2026-12-11 · GPT · v1.4</span></h1><p class="hero-sub">다수공급자계약 시장 조사와 신청 준비</p>
   <p>품목별 계약 현황을 살펴보고 행정사 상담에 가져갈 자료를 준비하세요.</p>
-</div><nav aria-label="업무 단계"><a href="#search-title">01　계약 현황</a><a href="#check-title">02　준비도 진단</a><a href="#consult">03　상담 요청서</a></nav></div></header>
+</div><nav aria-label="업무 단계"><a href="#search-title">01　계약 현황</a><a href="#notice-title">02　입찰공고</a><a href="#check-title">03　준비도 진단</a><a href="#consult">04　상담 요청서</a></nav></div></header>
 <main class="wrap">
 <section aria-labelledby="search-title">
   <div class="section-heading"><h2 id="search-title">품목별 계약 현황</h2><p>같은 품목의 공급업체와 계약 분포를 살펴보세요.</p></div>
-  <div class="source"><a id="sample" download href="MAS 계약 샘플 - 2026-12-11 - GPT - v1.3.csv">샘플 CSV 다운로드</a><strong id="source">시연용 가상 데이터</strong>
+  <div class="source"><a id="sample" download href="MAS 계약 샘플 - 2026-12-11 - GPT - v1.4.csv">샘플 CSV 다운로드</a><strong id="source">시연용 가상 데이터</strong>
     <label class="upload"><span>계약 CSV 불러오기</span><input type="file" id="file" accept=".csv,text/csv"></label>
     <button type="button" id="reset" class="secondary" hidden>예시로 돌아가기</button>
   </div>
@@ -33,7 +33,7 @@
   </ol>
   <p>OpenAPI 수집 파일의 기준일은 수집일입니다. 조회 기간은 파일명에 기록되며 전체 시장 집계와 차이가 있을 수 있습니다.</p>
 </details>
-<p><a id="live-sample" download href="MAS OpenAPI 실조회 20261209 1페이지 - 2026-12-11 - GPT - v1.3.csv">OpenAPI 실조회 CSV 다운로드</a> <span class="muted">등록일 2026-12-09 · 전체 응답 7,249행 중 첫 100행 · 시연용 발췌</span></p><details id="public-reference"><summary>조달청 쇼핑몰 참고자료 다운로드</summary><ul><li><a download href="조달청_쇼핑몰_IT입찰카테고리_20260930.csv">IT 입찰 카테고리 CSV · 46,543행</a></li><li><a download href="조달청_쇼핑몰_미니샵_20260930.csv">미니샵 CSV · 6행</a></li></ul><p class="muted">2026-09-30 기준 원본입니다. 참고자료의 열 구성에 맞춰 다운로드로 제공합니다.</p></details><p id="file-status" role="status"></p>
+<p><a id="live-sample" download href="MAS OpenAPI 실조회 20261209 1페이지 - 2026-12-11 - GPT - v1.4.csv">OpenAPI 실조회 CSV 다운로드</a> <span class="muted">등록일 2026-12-09 · 전체 응답 7,249행 중 첫 100행 · 시연용 발췌</span></p><details id="public-reference"><summary>조달청 쇼핑몰 참고자료 다운로드</summary><ul><li><a download href="조달청_쇼핑몰_IT입찰카테고리_20260930.csv">IT 입찰 카테고리 CSV · 46,543행</a></li><li><a download href="조달청_쇼핑몰_미니샵_20260930.csv">미니샵 CSV · 6행</a></li></ul><p class="muted">2026-09-30 기준 원본입니다. 참고자료의 열 구성에 맞춰 다운로드로 제공합니다.</p></details><p id="file-status" role="status"></p>
   <label for="query">품목명 또는 세부품명번호</label>
   <input type="search" id="query" list="items" value="사무용 의자" placeholder="예: 사무용 의자"><datalist id="items"></datalist>
   <div class="fields market-controls">
@@ -51,6 +51,25 @@
     <thead><tr><th>품목명</th><th>세부품명번호</th><th>업체명</th><th>계약번호</th><th>기준일</th></tr></thead>
     <tbody id="results"></tbody>
   </table></div><div id="pages" class="actions pagination" hidden><button id="prev" class="secondary">이전</button><span id="page"></span><button id="next" class="secondary">다음</button></div>
+</section>
+<section aria-labelledby="notice-title">
+  <h2 id="notice-title">관련 입찰공고 찾기</h2>
+  <p class="muted">위 품목 검색창에 입력하면 공고 후보를 찾아 표시합니다. 기본 자료는 2026-09-30 조달청 IT 입찰 카테고리입니다. 공고 제목·마감일·MAS 해당 여부는 공고 원문에서 확인하세요.</p>
+  <details><summary>실시간 공고 조회 설정 / API 응답 불러오기</summary>
+    <p>입찰공고정보서비스에 승인된 키를 입력하면, 이 화면을 열어둔 동안만 실시간 조회에 사용합니다. 브라우저에서 연결이 차단되면 공공데이터포털에서 저장한 JSON 응답을 불러오세요.</p>
+    <div class="fields">
+      <label>입찰공고 API 키<input type="password" id="notice-key" autocomplete="off"></label>
+      <label class="upload">입찰공고 JSON 불러오기<input type="file" id="notice-json" accept=".json,application/json"></label>
+    </div>
+    <button type="button" id="enable-live">실시간 조회 켜기</button>
+    <button type="button" class="secondary" id="disable-live" hidden>실시간 조회 끄기</button>
+  </details>
+  <p id="notice-results-status" role="status"></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>공고명 또는 카테고리</th><th>공고번호·차수</th><th>마감</th><th>확인</th></tr></thead>
+    <tbody id="notice-results"></tbody>
+  </table></div>
+  <div class="actions"><button type="button" class="secondary" id="notice-more" hidden>공고 더 보기</button><a href="https://www.g2b.go.kr/" target="_blank" rel="noopener noreferrer">나라장터에서 직접 검색</a></div>
 </section>
 <section aria-labelledby="check-title">
   <h2 id="check-title">신청 준비도 진단</h2>
@@ -76,6 +95,7 @@
 </main>
 </body>
 </html>
+
 
 
 
