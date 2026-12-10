@@ -27,6 +27,14 @@ const checks = [
   [1, "가격자료", "공고가 요구하는 거래·가격 증빙의 대상 기간과 자료 형식을 확인합니다."],
   [2, "계약 단계 제출자료", "공고의 계약 단계 제출서류와 준비 일정을 확인합니다."]
 ];
+const examples = [
+  "나라장터 등록정보, 취급 품목 또는 공급확약 자료",
+  "제품 규격서, 모델별 사양표, 카탈로그",
+  "공고에서 정한 인증서, 확인서, 시험성적서",
+  "납품 계약서, 실적증명서, 거래명세서",
+  "공고에서 요청한 거래내역표, 단가 근거, 세금계산서",
+  "계약 단계 안내문과 공고에 지정된 제출서류"
+];
 const states = ["확인 필요", "준비됨", "보완 필요", "해당 없음"];
 const format = new Intl.NumberFormat("ko-KR");
 
@@ -50,12 +58,12 @@ checks.forEach(([stage, name, guidance], index) => {
   title.textContent = name;
   states.forEach(state => control.add(new Option(state, state)));
   const detail = document.createElement("small");
-  detail.textContent = guidance;
+  detail.textContent = guidance + " 자료 예시: " + examples[index] + ".";
   row.append(title, control, detail);
-  for (const [key, text] of [["evidence", "보유 자료명"], ["basis", "공고 근거·확인 메모"]]) {
+  for (const [key, text] of [["evidence", "보유 자료명"], ["basis", "공고 근거·확인 메모"], ["owner", "담당자"], ["deadline", "준비 기한"]]) {
     const label = document.createElement("label");
     const input = document.createElement("input");
-    input.type = "text";
+    input.type = key === "deadline" ? "date" : "text";
     input.id = key + "-" + index;
     input.addEventListener("input", refreshConsult);
     label.append(text, input);
@@ -72,12 +80,14 @@ function clearReview() {
     get("check-" + index).value = "확인 필요";
     get("evidence-" + index).value = "";
     get("basis-" + index).value = "";
+    get("owner-" + index).value = "";
+    get("deadline-" + index).value = "";
   });
 }
 
 function confirmChange() {
   const hasWork = field("notice-number") || field("notice-url") || field("due") ||
-    checks.some((_, index) => field("evidence-" + index) || field("basis-" + index) ||
+    checks.some((_, index) => field("evidence-" + index) || field("basis-" + index) || field("owner-" + index) || field("deadline-" + index) ||
       field("check-" + index) !== "확인 필요");
   return !hasWork || window.confirm("검토 품목을 바꾸면 현재 공고와 증빙 점검 내용이 초기화됩니다. 계속할까요?");
 }
@@ -226,14 +236,39 @@ function diagnostic() {
     const basis = field("basis-" + index);
     const selected = field("check-" + index);
     const state = selected === "해당 없음" && (!confirmed || !basis) ? "확인 필요" : selected;
-    return { stage, name, guidance, evidence, basis, state, selected };
+    return { stage, name, guidance, evidence, basis, state, selected, owner:field("owner-" + index), deadline:field("deadline-" + index) };
   });
   const route = reviewRoute(Boolean(chosen), confirmed, items.map(item => item.state));
   return { items, route, confirmed, validUrl };
 }
 
+function priorityTasks(diagnosis) {
+  const today = new Intl.DateTimeFormat("sv-SE", {timeZone:"Asia/Seoul", year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  return diagnosis.items
+    .filter(item => item.state === "확인 필요" || item.state === "보완 필요")
+    .map(item => ({...item, priority:item.deadline && item.deadline < today ? 1 : item.state === "보완 필요" ? 2 : 3}))
+    .sort((a,b) => a.priority-b.priority || (a.deadline || "9999").localeCompare(b.deadline || "9999"));
+}
+
+function renderTasks(diagnosis) {
+  const tasks = priorityTasks(diagnosis);
+  const rows = [];
+  if (!chosen || !diagnosis.confirmed) rows.push(["공고 확인", "제품의 세부품명과 적용 공고를 확인합니다.", "미지정", "미정"]);
+  tasks.forEach(item => rows.push([
+    ["", "기한 경과", "보완 필요", "확인 필요"][item.priority],
+    item.name + " · " + item.guidance, item.owner || "미지정", item.deadline || "미정"
+  ]));
+  if (!rows.length) rows.push(["검토", "준비자료의 공고 적합성과 유효기간을 최종 검토합니다.", "미지정", "미정"]);
+  get("work-rows").replaceChildren(...rows.map(values => {
+    const row = document.createElement("tr");
+    values.forEach(value => { row.insertCell().textContent = value; });
+    return row;
+  }));
+}
+
 function refreshConsult() {
   const diagnosis = diagnostic();
+  renderTasks(diagnosis);
   get("provisional").disabled = Boolean(chosen);
   get("product-status").textContent = chosen ? "검토 품목: " + chosen.item + " · " + chosen.code :
     field("provisional") ? "잠정 품목: " + field("provisional") : "검색과 별도로 상담에 사용할 품목을 선택할 수 있습니다.";
@@ -256,7 +291,7 @@ function refreshConsult() {
 function summary(diagnosis = diagnostic()) {
   const title = chosen ? chosen.item + " (" + chosen.code + ")" : field("provisional") || "미기재";
   return [
-    "MAS 진입 도우미 상담 요청서 | 2026-12-11 | GPT | v1.7",
+    "MAS 진입 도우미 상담 요청서 | 2026-12-11 | GPT | v1.8",
     "우선 검토 업무: " + diagnosis.route,
     "업체명: " + (field("company") || "미기재"),
     "제품·모델: " + (field("model") || "미기재"),
@@ -277,6 +312,11 @@ function summary(diagnosis = diagnostic()) {
       ...(item.selected !== item.state ? ["  해당 없음으로 처리하려면 확인한 공고와 근거가 필요합니다."] : []),
       ...(["보완 필요", "확인 필요"].includes(item.state) ? ["  다음 행동: " + item.guidance] : [])
     ]), ""]),
+    "우선 보완 과제",
+    ...(!chosen || !diagnosis.confirmed ? ["- 공고 확인: 제품의 세부품명과 적용 공고 확인"] : []),
+    ...priorityTasks(diagnosis).map(item =>
+      "- " + item.name + " | 담당 " + (item.owner || "미지정") + " | 기한 " + (item.deadline || "미정")),
+    "",
     "상담 질문: " + (field("note") || "미기재")
   ].join("\n");
 }
@@ -302,7 +342,7 @@ get("download").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob(["\uFEFF", summary()], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "MAS 상담 준비 목록 - 2026-12-11 - GPT - v1.7.txt";
+  link.download = "MAS 상담 준비 목록 - 2026-12-11 - GPT - v1.8.txt";
   document.body.append(link);
   link.click();
   link.remove();
@@ -332,6 +372,8 @@ function loadDemo() {
   get("evidence-1").value = "HP-100 제품규격서 (가상)";
   get("check-3").value = "보완 필요";
   get("basis-3").value = "공고문에서 거래 증빙 요구 여부를 확인할 것 (시연 메모)";
+  get("owner-3").value = "고객사 영업 담당 (시연)";
+  get("deadline-3").value = "2026-12-18";
   get("note").value = "이 공고의 제품 규격과 모델 HP-100을 비교하고, 준비할 거래자료를 확인해 주세요. (시연 질문)";
   updateItems();
   populateProducts();
@@ -342,5 +384,53 @@ function loadDemo() {
 }
 get("demo-reset").addEventListener("click", () => {
   if (window.confirm("현재 입력을 시연 값으로 바꿀까요?")) loadDemo();
+});
+const savedFields = [
+  "company","model","note","notice-state","notice-number","notice-url","due","provisional",
+  ...checks.flatMap((_, index) => ["check","evidence","basis","owner","deadline"].map(key => key + "-" + index))
+];
+get("save-diagnosis").addEventListener("click", () => {
+  const record = {
+    format:"mas-gpt-diagnosis-v1",
+    product:chosen ? {code:chosen.code,item:chosen.item} : null,
+    fields:Object.fromEntries(savedFields.map(id => [id,field(id)]))
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(record,null,2)], {type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "MAS 진단 - 2026-12-11 - GPT - v1.8.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  get("diagnosis-file-status").textContent = "진단 파일을 저장했습니다.";
+});
+get("load-diagnosis").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const record = JSON.parse(await file.text());
+    if (record.format !== "mas-gpt-diagnosis-v1" || !record.fields ||
+        !savedFields.every(id => typeof record.fields[id] === "string" && record.fields[id].length <= 16000) ||
+        !checks.every((_,index) => states.includes(record.fields["check-"+index])) ||
+        !["미확인","확인함"].includes(record.fields["notice-state"]) ||
+        (record.product !== null && (typeof record.product?.item !== "string" || typeof record.product?.code !== "string"))) {
+      throw new Error("Invalid diagnostic format");
+    }
+    if (!window.confirm("현재 진단 내용을 파일의 내용으로 바꿀까요?")) return;
+    savedFields.forEach(id => { get(id).value = record.fields[id]; });
+    chosen = record.product ? data.find(row => row.code === record.product.code && row.item === record.product.item) || null : null;
+    if (record.product && !chosen) get("provisional").value = record.product.item;
+    get("query").value = chosen?.item || get("provisional").value;
+    page = 1;
+    populateProducts();
+    populateDates();
+    render();
+    get("query").dispatchEvent(new Event("input"));
+    get("diagnosis-file-status").textContent = chosen || !record.product
+      ? "진단 내용을 불러왔습니다." : "진단을 불러왔습니다. 현재 CSV에 없는 품목은 잠정 품목으로 표시합니다.";
+  } catch {
+    get("diagnosis-file-status").textContent = "호환되는 GPT 진단 JSON을 선택해 주세요. 기존 내용은 유지합니다.";
+  } finally { event.target.value = ""; }
 });
 loadDemo();
