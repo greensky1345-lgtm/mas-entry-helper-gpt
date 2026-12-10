@@ -90,3 +90,7 @@ pre { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--in
   section, pre { border:0; box-shadow:none; padding:0; background:white; }
   pre { font-size:10pt; }
 }
+.followup { margin:18px 0 0; padding:14px; background:#f4f8fa; box-shadow:none; }
+.followup h3 { margin:0; }
+.followup .muted { margin:4px 0 8px; }
+.evidence label:has(input[type="date"]) input { min-height:37px; }
