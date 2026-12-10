@@ -212,7 +212,25 @@
   get("std-next").addEventListener("click", () => { if (active?.page) load(active.kind, active.date, active.page + 1, active.number, active.product); });
   get("query").addEventListener("input", render);
   get("std-kind").addEventListener("change", modeChanged);
-  modeChanged();
+  function showExampleProcess() {
+    controller?.abort();
+    requestId++;
+    get("std-kind").value = "process";
+    get("std-number").value = "R26BK01516555";
+    active = {
+      kind:"process", total:1, source:"시연 · 조달청 실조회 공고 R26BK01516555",
+      rows:[{
+        bidNtceNm:"가칭)광산고 신축 냉난방기 구매 설치 일반경쟁 입찰 공고",
+        bidNtceNo:"R26BK01516555",bidNtceOrd:"000",bidNtceDt:"2026-05-12 16:28:38",
+        orderPlanUntyNo:"R26DD20756451",orderBizNm:"가칭)광산고 냉난방기 구매설치",
+        bidwinrInfoList:"원문 확인",cntrctInfoList:"원문 확인"
+      }]
+    };
+    modeChanged();
+    render();
+  }
+  document.addEventListener("mas-demo", showExampleProcess);
+  showExampleProcess();
   get("std-file").addEventListener("change", async event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -229,5 +247,6 @@
     } finally { event.target.value = ""; }
   });
 })();
+
 
 
