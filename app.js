@@ -253,7 +253,7 @@ function refreshConsult() {
 function summary(diagnosis = diagnostic()) {
   const title = chosen ? chosen.item + " (" + chosen.code + ")" : field("provisional") || "미기재";
   return [
-    "MAS 진입 도우미 상담 요청서 | 2026-12-11 | GPT | v1.3",
+    "MAS 진입 도우미 상담 요청서 | 2026-12-11 | GPT | v1.4",
     "우선 검토 업무: " + diagnosis.route,
     "업체명: " + (field("company") || "미기재"),
     "제품·모델: " + (field("model") || "미기재"),
@@ -299,7 +299,7 @@ get("download").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob(["\uFEFF", summary()], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "MAS 상담 준비 목록 - 2026-12-11 - GPT - v1.3.txt";
+  link.download = "MAS 상담 준비 목록 - 2026-12-11 - GPT - v1.4.txt";
   document.body.append(link);
   link.click();
   link.remove();
@@ -311,6 +311,7 @@ updateItems();
 populateProducts();
 populateDates();
 render();
+
 
 
 
